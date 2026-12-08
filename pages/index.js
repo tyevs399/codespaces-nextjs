@@ -1,120 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import styles from '../styles/home.module.css'
-
-const products = [
-  {
-    id: 'headphones',
-    name: 'QuietComfort Ultra Headphones',
-    brand: 'Bose',
-    category: 'Audio',
-    price: 499,
-    rating: '4.9',
-    reviews: 128,
-    image:
-      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=85',
-    badge: 'BESTSELLER',
-    tone: 'lavender',
-  },
-  {
-    id: 'speaker',
-    name: 'Era 100 Wireless Speaker',
-    brand: 'Sonos',
-    category: 'Audio',
-    price: 299,
-    rating: '4.8',
-    reviews: 86,
-    image:
-      'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=900&q=85',
-    badge: 'BC PICK',
-    tone: 'peach',
-  },
-  {
-    id: 'keyboard',
-    name: 'Studio Mechanical Keyboard',
-    brand: 'NuPhy',
-    category: 'Desk',
-    price: 189,
-    rating: '4.7',
-    reviews: 54,
-    image:
-      'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=900&q=85',
-    badge: 'JUST IN',
-    tone: 'blue',
-  },
-  {
-    id: 'camera',
-    name: 'X100V Digital Camera',
-    brand: 'Fujifilm',
-    category: 'Outdoor',
-    price: 1799,
-    rating: '4.9',
-    reviews: 213,
-    image:
-      'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=900&q=85',
-    badge: '',
-    tone: 'sand',
-  },
-  {
-    id: 'watch',
-    name: 'ScanWatch Nova',
-    brand: 'Withings',
-    category: 'Wearables',
-    price: 599,
-    rating: '4.6',
-    reviews: 47,
-    image:
-      'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=85',
-    badge: '',
-    tone: 'mint',
-  },
-  {
-    id: 'lamp',
-    name: 'Form LED Desk Light',
-    brand: 'Gantri',
-    category: 'Home',
-    price: 248,
-    rating: '4.8',
-    reviews: 32,
-    image:
-      'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=900&q=85',
-    badge: 'LOW IMPACT',
-    tone: 'yellow',
-  },
-  {
-    id: 'drone',
-    name: 'Mini 4 Pro Drone',
-    brand: 'DJI',
-    category: 'Outdoor',
-    price: 1149,
-    rating: '4.9',
-    reviews: 101,
-    image:
-      'https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&w=900&q=85',
-    badge: '',
-    tone: 'blue',
-  },
-  {
-    id: 'projector',
-    name: 'Freestyle Portable Projector',
-    brand: 'Samsung',
-    category: 'Home',
-    price: 899,
-    rating: '4.7',
-    reviews: 63,
-    image:
-      'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=900&q=85',
-    badge: 'STAFF PICK',
-    tone: 'peach',
-  },
-]
-
-const categories = ['All gear', 'Audio', 'Desk', 'Home', 'Wearables', 'Outdoor']
-const money = (amount) =>
-  new Intl.NumberFormat('en-CA', {
-    style: 'currency',
-    currency: 'CAD',
-    maximumFractionDigits: 0,
-  }).format(amount)
+import { categories, money, products } from '../data/products'
+import { readCart, saveCart } from '../data/cart'
 
 function Icon({ name, size = 20 }) {
   const paths = {
@@ -150,7 +38,13 @@ function ProductCard({ product, isFavorite, onFavorite, onAdd }) {
   return (
     <article className={styles.productCard}>
       <div className={`${styles.productImage} ${styles[product.tone]}`}>
-        <img src={product.image} alt={product.name} loading="lazy" />
+        <Link
+          href={`/products/${product.id}`}
+          className={styles.productImageLink}
+          aria-label={`View ${product.name}`}
+        >
+          <img src={product.image} alt={product.name} loading="lazy" />
+        </Link>
         {product.badge && <span className={styles.productBadge}>{product.badge}</span>}
         <button
           className={`${styles.favoriteButton} ${isFavorite ? styles.isFavorite : ''}`}
@@ -170,7 +64,7 @@ function ProductCard({ product, isFavorite, onFavorite, onAdd }) {
           <span>{product.brand}</span>
           <span className={styles.rating}>★ {product.rating} <span>({product.reviews})</span></span>
         </div>
-        <h3>{product.name}</h3>
+        <h3><Link href={`/products/${product.id}`}>{product.name}</Link></h3>
         <div className={styles.productBottom}>
           <span className={styles.price}>{money(product.price)}</span>
           <span className={styles.localTag}><Icon name="pin" size={13} /> Ships from Canada</span>
@@ -187,6 +81,7 @@ function Home() {
   const [favorites, setFavorites] = useState([])
   const [showFavorites, setShowFavorites] = useState(false)
   const [cart, setCart] = useState({})
+  const [cartHydrated, setCartHydrated] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const searchInputRef = useRef(null)
 
@@ -201,6 +96,15 @@ function Home() {
     window.addEventListener('keydown', focusSearch)
     return () => window.removeEventListener('keydown', focusSearch)
   }, [])
+
+  useEffect(() => {
+    setCart(readCart())
+    setCartHydrated(true)
+  }, [])
+
+  useEffect(() => {
+    if (cartHydrated) saveCart(cart)
+  }, [cart, cartHydrated])
 
   const visibleProducts = useMemo(() => {
     const query = search.trim().toLowerCase()
